@@ -7,7 +7,7 @@ from shutil import copyfile
 from tqdm import tqdm
 from rouge_score.rouge_scorer import RougeScorer
 import pymeteor.pymeteor as pymeteor
-from bleu import list_bleu
+from sacrebleu import corpus_bleu
 
 from data_utils.vocab import Vocab
 from data_utils.dataset import PhoMTDataset, collate_fn
@@ -18,7 +18,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 scorers = {
     "rouge": RougeScorer(["rougeL"]).score,
     "meteor": pymeteor.meteor,
-    "bleu": list_bleu
+    "bleu": corpus_bleu
 }
 
 def train(epoch: int, model: nn.Module, dataloader: DataLoader, optim: torch.optim.Optimizer):
@@ -47,7 +47,7 @@ def compute_scores(refer: str, hypo: str) -> dict:
     scores = {
         "rouge-L": scorers["rouge"](refer, hypo)["rougeL"].fmeasure,
         "meteor": scorers["meteor"](refer, hypo),
-        "bleu": scorers["bleu"]([refer], hypo)
+        "bleu": scorers["bleu"](hypo, [refer], tokenize="none").score
     }
 
     return scores
